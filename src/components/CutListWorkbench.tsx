@@ -11,6 +11,7 @@ import {
   Printer,
   Save,
   Scissors,
+  Share2,
   Sparkles,
   Trash2,
   Unlock,
@@ -20,6 +21,7 @@ import {
 import { buildCutListCsv, buildSheetSvgString } from '../lib/exports';
 import { packCutList, type CutStrategy, type PartSpec, type StockSheetSpec } from '../lib/packer';
 import { PART_COLORS, SAMPLE_PROJECTS, type CutProject } from '../lib/presets';
+import { decodeProjectFromHash, encodeProjectToHash } from '../lib/shareUrl';
 import { deleteProjectFromLocal, loadSavedProjects, saveProjectToLocal } from '../lib/storage';
 import {
   formatAreaFromMm2,
@@ -114,6 +116,45 @@ export function CutListWorkbench({ config }: { config: CutWorkbenchConfig }) {
   const [hoveredPartId, setHoveredPartId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const jsonImportRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const shared = decodeProjectFromHash(window.location.hash);
+    if (shared) {
+      setProjectId(shared.id);
+      setProjectName(shared.name);
+      setUnit(shared.unit);
+      setKerfMm(shared.kerfMm);
+      setEdgeTrimMm(shared.edgeTrimMm);
+      setStrategy(shared.strategy);
+      setStocks(shared.stocks.map((s) => ({ ...s })));
+      setParts(shared.parts.map((p) => ({ ...p })));
+      setStatusMessage(`Loaded shared project "${shared.name}" from URL.`);
+    }
+  }, []);
+
+  const handleCopyShareLink = async () => {
+    const payload: CutProject = {
+      id: projectId,
+      name: projectName.trim() || 'Workshop Project',
+      unit,
+      kerfMm,
+      edgeTrimMm,
+      strategy,
+      stocks,
+      parts,
+      updatedAt: new Date().toISOString(),
+    };
+    const hash = encodeProjectToHash(payload);
+    window.history.replaceState(null, '', hash);
+    const fullUrl = window.location.href;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setStatusMessage('Copied shareable cut list link to clipboard!');
+    } catch {
+      setStatusMessage('Updated browser address bar with shareable #share= link.');
+    }
+  };
 
   const handleExportProjectJson = () => {
     const payload: CutProject = {
@@ -257,6 +298,15 @@ export function CutListWorkbench({ config }: { config: CutWorkbenchConfig }) {
               Millimeters (mm)
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => void handleCopyShareLink()}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+          >
+            <Share2 className="h-3.5 w-3.5 text-[#D97706]" />
+            <span>Copy Share Link</span>
+          </button>
 
           <button
             type="button"

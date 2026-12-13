@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { packCutList } from './packer';
+import { SAMPLE_PROJECTS } from './presets';
+import { decodeProjectFromHash, encodeProjectToHash } from './shareUrl';
 import { formatInches, parseDimensionInput } from './units';
 
 describe('fractional inch parser & formatter', () => {
@@ -113,5 +115,17 @@ describe('2D Guillotine Bin-Packer', () => {
         expect(a.yMm + a.widthMm).toBeLessThanOrEqual(s.stockWidthMm - s.edgeTrimMm + 0.001);
       }
     }
+  });
+
+  it('round-trips a full project cleanly through #share= URL hash', () => {
+    const sample = { ...SAMPLE_PROJECTS[0], name: 'Workshop Bookshelf — Copy #1' };
+    const hash = encodeProjectToHash(sample);
+    expect(hash.startsWith('#share=')).toBe(true);
+    const decoded = decodeProjectFromHash(hash);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.name).toBe(sample.name);
+    expect(decoded!.parts.length).toBe(sample.parts.length);
+    expect(decoded!.stocks.length).toBe(sample.stocks.length);
+    expect(decodeProjectFromHash('#share=invalid!!!')).toBeNull();
   });
 });
