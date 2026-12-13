@@ -54,9 +54,15 @@ export function resolveCutRoute(pathname: string): CutPageRoute {
   return 'not-found';
 }
 
-export default function App() {
-  const attrPage = document.documentElement.dataset.page as CutPageRoute | undefined;
-  const route = attrPage || resolveCutRoute(window.location.pathname);
+export default function App({ initialRoute }: { initialRoute?: CutPageRoute } = {}) {
+  const attrPage =
+    typeof document !== 'undefined'
+      ? (document.documentElement.dataset.page as CutPageRoute | undefined)
+      : undefined;
+  const route =
+    initialRoute ||
+    attrPage ||
+    (typeof window !== 'undefined' ? resolveCutRoute(window.location.pathname) : 'home');
 
   if (route === 'guide') return <KerfGuidePage />;
   if (route === 'faq') return <CutFaqPage />;

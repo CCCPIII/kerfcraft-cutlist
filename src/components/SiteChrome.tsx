@@ -20,8 +20,8 @@ const NAV_LINKS: Array<{ key: NavKey; label: string; href: string }> = [
 
 export function SiteNavbar({ active }: { active: NavKey }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-[#F7F6F2]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <header className="sm:sticky sm:top-0 z-30 border-b border-slate-200 bg-[#F7F6F2]/95 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:py-3 sm:px-6">
         <a href="/" className="flex items-center gap-2.5 text-slate-900 no-underline">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#D97706] text-white shadow-xs">
             <Ruler className="h-5 w-5" />
@@ -132,7 +132,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="mt-8 border-t border-slate-300/70 pt-6 text-xs text-slate-500">
-          © {new Date().getFullYear()} KerfCraft CutList. Free forever for woodworkers and makers.
+          © 2026 KerfCraft CutList. Free forever for woodworkers and makers.
         </div>
       </div>
     </footer>

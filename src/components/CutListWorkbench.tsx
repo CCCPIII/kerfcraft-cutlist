@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookmarkCheck,
@@ -9,12 +9,12 @@ import {
   Lock,
   Plus,
   Printer,
-  RefreshCw,
   Save,
   Scissors,
   Sparkles,
   Trash2,
   Unlock,
+  Upload,
   X,
 } from 'lucide-react';
 import { buildCutListCsv, buildSheetSvgString } from '../lib/exports';
@@ -113,6 +113,40 @@ export function CutListWorkbench({ config }: { config: CutWorkbenchConfig }) {
   const [showSavedDrawer, setShowSavedDrawer] = useState<boolean>(false);
   const [hoveredPartId, setHoveredPartId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const jsonImportRef = useRef<HTMLInputElement | null>(null);
+
+  const handleExportProjectJson = () => {
+    const payload: CutProject = {
+      id: projectId,
+      name: projectName.trim() || 'Workshop Project',
+      unit,
+      kerfMm,
+      edgeTrimMm,
+      strategy,
+      stocks,
+      parts,
+      updatedAt: new Date().toISOString(),
+    };
+    downloadText(
+      JSON.stringify(payload, null, 2),
+      `${payload.name.replace(/[^a-zA-Z0-9_-]+/g, '_')}.kerfcraft.json`,
+      'application/json'
+    );
+    setStatusMessage(`Exported "${payload.name}" JSON backup.`);
+  };
+
+  const handleImportProjectJson = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as CutProject;
+      if (!parsed || !Array.isArray(parsed.stocks) || !Array.isArray(parsed.parts)) {
+        throw new Error('Invalid KerfCraft JSON file');
+      }
+      loadProject(parsed);
+      setShowSavedDrawer(false);
+    } catch {
+      setStatusMessage('Could not import JSON: invalid KerfCraft project format.');
+    }
+  };
 
   const loadProject = (proj: CutProject) => {
     setProjectId(proj.id);
@@ -291,19 +325,47 @@ export function CutListWorkbench({ config }: { config: CutWorkbenchConfig }) {
       {/* Saved Projects Drawer */}
       {showSavedDrawer && (
         <div className="no-print mb-6 rounded-xl border border-slate-300 bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <BookmarkCheck className="h-4 w-4 text-[#D97706]" />
               <span>Locally Saved Projects ({savedProjects.length})</span>
             </div>
-            <button
-              type="button"
-              aria-label="Close saved projects"
-              onClick={() => setShowSavedDrawer(false)}
-              className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-100"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportProjectJson}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <Download className="h-3 w-3" />
+                <span>Export JSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => jsonImportRef.current?.click()}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <Upload className="h-3 w-3" />
+                <span>Import JSON</span>
+              </button>
+              <input
+                ref={jsonImportRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleImportProjectJson(f);
+                }}
+              />
+              <button
+                type="button"
+                aria-label="Close saved projects"
+                onClick={() => setShowSavedDrawer(false)}
+                className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           {savedProjects.length === 0 ? (
             <p className="text-xs text-slate-500">
@@ -790,6 +852,9 @@ export function CutListWorkbench({ config }: { config: CutWorkbenchConfig }) {
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
+                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                        ↔ Grain Direction
+                      </span>
                       <span className="tabular-nums rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">
                         {sheet.efficiencyPct.toFixed(1)}% Used
                       </span>
@@ -939,9 +1004,79 @@ export function CutListWorkbench({ config }: { config: CutWorkbenchConfig }) {
                       }}
                       className="no-print inline-flex cursor-pointer items-center gap-1 font-semibold text-[#B45309] hover:underline"
                     >
-                      <RefreshCw className="h-3 w-3" />
+                      <Download className="h-3.5 w-3.5" />
                       <span>SVG Sheet #{sheet.sheetNumber}</span>
                     </button>
+                  </div>
+
+                  {/* Sheet-by-Sheet Printable Cut Table */}
+                  <div className="mt-3 overflow-x-auto border-t border-slate-100 pt-3">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                          <th className="py-1.5 pr-3">Part</th>
+                          <th className="py-1.5 pr-3">Cut Size</th>
+                          <th className="py-1.5 pr-3">Qty</th>
+                          <th className="py-1.5">Orientation</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {Object.values(
+                          sheet.placedParts.reduce<
+                            Record<
+                              string,
+                              {
+                                label: string;
+                                lengthMm: number;
+                                widthMm: number;
+                                rotated: boolean;
+                                grainLocked: boolean;
+                                count: number;
+                                color: string;
+                              }
+                            >
+                          >((acc, p) => {
+                            const key = `${p.label}|${p.lengthMm}|${p.widthMm}|${p.rotated}`;
+                            if (!acc[key]) {
+                              acc[key] = {
+                                label: p.label,
+                                lengthMm: p.lengthMm,
+                                widthMm: p.widthMm,
+                                rotated: p.rotated,
+                                grainLocked: p.grainLocked,
+                                count: 0,
+                                color: p.color,
+                              };
+                            }
+                            acc[key].count += 1;
+                            return acc;
+                          }, {})
+                        ).map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            <td className="py-1.5 pr-3 font-semibold text-slate-800">
+                              <span
+                                className="mr-1.5 inline-block h-2 w-2 rounded-xs"
+                                style={{ backgroundColor: row.color }}
+                              />
+                              {row.label}
+                            </td>
+                            <td className="tabular-nums py-1.5 pr-3 text-slate-700">
+                              {formatFromMm(row.lengthMm, unit)} × {formatFromMm(row.widthMm, unit)}
+                            </td>
+                            <td className="tabular-nums py-1.5 pr-3 font-bold text-slate-900">
+                              ×{row.count}
+                            </td>
+                            <td className="py-1.5 text-slate-500">
+                              {row.rotated
+                                ? 'Rotated 90°'
+                                : row.grainLocked
+                                  ? 'Grain-Locked'
+                                  : 'Standard'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               );

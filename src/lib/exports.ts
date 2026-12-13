@@ -21,7 +21,7 @@ export function buildSheetSvgString(sheet: PackedSheetResult, unit: UnitSystem):
   const lines: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" font-family="system-ui, -apple-system, sans-serif">`,
     `<rect width="${svgW}" height="${svgH}" fill="#F7F6F2"/>`,
-    `<text x="${pad}" y="26" font-size="14" font-weight="700" fill="#1E293B">Sheet #${sheet.sheetNumber}: ${escapeXml(sheet.stockLabel)} (${escapeXml(formatFromMm(sheet.stockLengthMm, unit))} × ${escapeXml(formatFromMm(sheet.stockWidthMm, unit))}) — ${sheet.efficiencyPct.toFixed(1)}% Used</text>`,
+    `<text x="${pad}" y="26" font-size="14" font-weight="700" fill="#1E293B">Sheet #${sheet.sheetNumber}: ${escapeXml(sheet.stockLabel)} (${escapeXml(formatFromMm(sheet.stockLengthMm, unit))} × ${escapeXml(formatFromMm(sheet.stockWidthMm, unit))}) — ${sheet.efficiencyPct.toFixed(1)}% Used • ↔ Grain Direction</text>`,
     `<rect x="${pad}" y="${pad}" width="${drawW.toFixed(2)}" height="${drawH.toFixed(2)}" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>`,
   ];
 
